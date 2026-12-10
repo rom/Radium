@@ -1,0 +1,15 @@
+{
+  "name": "Radium",
+  "short_name": "Radium",
+  "description": "Skim the hulls of giant dreadnoughts, destroy their radium cores, land and blow them up.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#04060f",
+  "theme_color": "#04060f",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/img/icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

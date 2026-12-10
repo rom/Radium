@@ -1,0 +1,22 @@
+{
+  "_comment": "Radium configuration in JSON. Keys starting with _ are ignored. See radium -help.",
+  "listen": "",
+  "port": 8088,
+  "tls": false,
+  "tls_port": 8443,
+  "tls_cert": "",
+  "tls_key": "",
+  "redirect_http": false,
+  "trust_proxy_headers": false,
+  "frame_ancestors": "'self'",
+  "data_dir": "data",
+  "default_difficulty": "normal",
+  "start_level": 1,
+  "unlock_all_levels": false,
+  "extra_lives": 0,
+  "require_session": true,
+  "exit_url": "",
+  "log_level": "info",
+  "log_format": "text",
+  "sandbox": true
+}

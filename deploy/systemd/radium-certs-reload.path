@@ -1,0 +1,12 @@
+# Reloads radium when its TLS certificate changes (e.g. after a Let's Encrypt
+# renewal or scripts/gen-selfsigned.sh). Enable with:
+#   systemctl enable --now radium-certs-reload.path
+[Unit]
+Description=Watch the Radium TLS certificate for changes
+
+[Path]
+PathChanged=/etc/radium/tls/fullchain.pem
+Unit=radium-certs-reload.service
+
+[Install]
+WantedBy=multi-user.target

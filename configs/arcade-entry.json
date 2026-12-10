@@ -1,0 +1,30 @@
+{
+  "_comment": "Catalog entry for rom/arcadelauncher: add this object to the \"games\" array of the launcher's config.json (and a cover image radium.jpg). See docs/USAGE.md, 'Arcade launcher'.",
+  "id": "radium",
+  "title": "Radium",
+  "tagline": "Skim the hull. Flip. Land. Detonate.",
+  "description": "Scream low over twelve colossal dreadnoughts, flip-turn through their walls, shoot down fighter waves and ground cores, then land on the runway to set off the reactor. Six difficulties from Super Easy to Insane.",
+  "genre": "Shoot 'em up",
+  "color": "#39ffb0",
+  "cover": "radium.jpg",
+  "players": "1",
+  "tags": ["shooter", "12 dreadnoughts", "gamepad", "6 difficulties"],
+  "command": "radium",
+  "args": ["-listen", "{address}", "-port", "{port}", "-data-dir", "{data}", "-trust-proxy-headers=true"],
+  "healthPath": "/healthz",
+  "nativeGamepad": true,
+  "highScores": {
+    "paths": ["/api/scores?difficulty=all"],
+    "list": "entries", "name": "name", "score": "score", "date": "date", "detail": "difficulty",
+    "submitPath": "/api/scores"
+  },
+  "controls": [
+    { "keys": "Arrows / WASD", "action": "Fly (reverse to flip-turn)" },
+    { "keys": "Space / Z", "action": "Fire" },
+    { "keys": "X / Shift", "action": "Bank through walls" },
+    { "keys": "Esc / P", "action": "Pause" },
+    { "keys": "Gamepad", "action": "Stick, A fire, B bank, Start pause" }
+  ],
+  "keys": { "up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "ArrowRight", "a": "Space", "b": "KeyX", "start": "Enter", "select": "KeyP" },
+  "source": { "repo": "https://github.com/rom/Radium", "build": "make build", "install": ["bin/radium:radium"] }
+}

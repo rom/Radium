@@ -1,0 +1,31 @@
+## <summary>Radium game server.</summary>
+
+########################################
+## <summary>
+##	Read the radium configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`radium_read_config',`
+	gen_require(`
+		type radium_etc_t;
+	')
+	read_files_pattern($1, radium_etc_t, radium_etc_t)
+')
+
+########################################
+## <summary>
+##	Install certificates for radium (e.g. a renewal hook).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`radium_manage_certs',`
+	gen_require(`
+		type radium_cert_t;
+	')
+	manage_files_pattern($1, radium_cert_t, radium_cert_t)
+')
