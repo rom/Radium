@@ -1,0 +1,6 @@
+[Unit]
+Description=Reload the Radium TLS certificate
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl reload radium.service

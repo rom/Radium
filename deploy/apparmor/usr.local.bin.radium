@@ -1,0 +1,47 @@
+# AppArmor profile for the Radium game server (Debian/Ubuntu/SUSE).
+# Install:  sudo cp deploy/apparmor/usr.local.bin.radium /etc/apparmor.d/
+#           sudo apparmor_parser -r /etc/apparmor.d/usr.local.bin.radium
+# (scripts/install.sh does this when AppArmor is enabled.)
+abi <abi/3.0>,
+include <tunables/global>
+
+profile radium /usr/local/bin/radium flags=(enforce) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+
+  capability net_bind_service,
+  capability setpcap,
+  capability setuid,
+  capability setgid,
+
+  network inet stream,
+  network inet6 stream,
+  network unix dgram,
+  signal (receive) set=(term, int, hup, kill) peer=unconfined,
+  signal (send, receive) peer=radium,
+
+  /usr/local/bin/radium mr,
+  /etc/radium/ r,
+  /etc/radium/** r,
+  /etc/letsencrypt/live/** r,
+  /etc/letsencrypt/archive/** r,
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  /etc/mime.types r,
+  owner /var/lib/radium/ rw,
+  owner /var/lib/radium/** rwk,
+  owner /var/lib/private/radium/ rw,
+  owner /var/lib/private/radium/** rwk,
+  # ACME http-01 webroot, when acme_webroot points here
+  /var/www/acme/ r,
+  /var/www/acme/** r,
+  /dev/null rw,
+  /proc/sys/net/core/somaxconn r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  owner /proc/@{pid}/** r,
+
+  deny /** x,
+  deny ptrace,
+  deny mount,
+  deny /proc/sys/kernel/** w,
+}

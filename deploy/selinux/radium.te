@@ -1,0 +1,82 @@
+# SELinux policy module for the Radium game server.
+# Build & install: deploy/selinux/build.sh   (needs selinux-policy-devel)
+#
+# radium_t may: bind its own ports (radium_port_t, plus http_port_t for
+# 80/443), read its configuration and certificates, and manage its high score
+# directory. It may not execute any program, connect anywhere, or read other
+# services' files.
+policy_module(radium, 1.0.0)
+
+########################################
+# Declarations
+########################################
+
+type radium_t;
+type radium_exec_t;
+init_daemon_domain(radium_t, radium_exec_t)
+
+type radium_etc_t;
+files_config_file(radium_etc_t)
+
+type radium_cert_t;
+files_type(radium_cert_t)
+
+# high score tables (/var/lib/radium)
+type radium_var_lib_t;
+files_type(radium_var_lib_t)
+
+# game ports:  semanage port -a -t radium_port_t -p tcp 8088
+#              semanage port -a -t radium_port_t -p tcp 8443
+type radium_port_t;
+corenet_port(radium_port_t)
+
+type radium_unit_file_t;
+systemd_unit_file(radium_unit_file_t)
+
+########################################
+# Policy
+########################################
+
+allow radium_t self:process { signal_perms getsched setcap getcap };
+# setuid/setgid only for -user when started as root outside systemd
+allow radium_t self:capability { net_bind_service setpcap setuid setgid };
+dontaudit radium_t self:capability { dac_override dac_read_search sys_admin sys_resource };
+allow radium_t self:fifo_file rw_fifo_file_perms;
+allow radium_t self:unix_dgram_socket create_socket_perms;
+allow radium_t self:tcp_socket create_stream_socket_perms;
+
+corenet_tcp_bind_generic_node(radium_t)
+allow radium_t radium_port_t:tcp_socket name_bind;
+corenet_tcp_bind_http_port(radium_t)
+corenet_sendrecv_all_client_packets(radium_t)
+
+read_files_pattern(radium_t, radium_etc_t, radium_etc_t)
+list_dirs_pattern(radium_t, radium_etc_t, radium_etc_t)
+read_files_pattern(radium_t, radium_cert_t, radium_cert_t)
+read_lnk_files_pattern(radium_t, radium_cert_t, radium_cert_t)
+list_dirs_pattern(radium_t, radium_cert_t, radium_cert_t)
+manage_files_pattern(radium_t, radium_var_lib_t, radium_var_lib_t)
+manage_dirs_pattern(radium_t, radium_var_lib_t, radium_var_lib_t)
+files_var_lib_filetrans(radium_t, radium_var_lib_t, { dir file })
+
+allow radium_t radium_exec_t:file { map read open getattr };
+
+kernel_read_system_state(radium_t)
+kernel_read_kernel_sysctls(radium_t)
+dev_read_urand(radium_t)
+dev_read_rand(radium_t)
+dev_rw_null(radium_t)
+files_read_etc_files(radium_t)
+miscfiles_read_localization(radium_t)
+sysnet_read_config(radium_t)
+logging_send_syslog_msg(radium_t)
+fs_getattr_all_fs(radium_t)
+auth_read_passwd(radium_t)
+
+optional_policy(`
+	# Let's Encrypt certificates read in place (/etc/letsencrypt)
+	miscfiles_read_generic_certs(radium_t)
+')
+
+# Deliberately absent: execute permissions on anything, name_connect on any
+# port, access to other services' files. Denials: ausearch -m AVC -c radium

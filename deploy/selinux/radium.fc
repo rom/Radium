@@ -1,0 +1,7 @@
+/usr/local/bin/radium                --  gen_context(system_u:object_r:radium_exec_t,s0)
+/etc/radium(/.*)?                        gen_context(system_u:object_r:radium_etc_t,s0)
+/etc/radium/tls(/.*)?                    gen_context(system_u:object_r:radium_cert_t,s0)
+/var/lib/radium(/.*)?                    gen_context(system_u:object_r:radium_var_lib_t,s0)
+/var/lib/private/radium(/.*)?            gen_context(system_u:object_r:radium_var_lib_t,s0)
+/etc/systemd/system/radium.*         --  gen_context(system_u:object_r:radium_unit_file_t,s0)
+/usr/lib/systemd/system/radium.*     --  gen_context(system_u:object_r:radium_unit_file_t,s0)

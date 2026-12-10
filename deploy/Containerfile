@@ -1,0 +1,31 @@
+# Radium container image: a static binary on an empty base, non-root,
+# read-only root file system friendly.
+#
+#   podman build -t radium -f deploy/Containerfile .
+#   podman run -d --name radium -p 8088:8088 \
+#     --read-only --cap-drop=ALL --security-opt no-new-privileges \
+#     -v radium-data:/data radium
+#
+# Landlock and seccomp from radium's built-in sandbox also work inside the
+# container (the runtime's own seccomp profile must allow landlock_* and
+# seccomp, which the podman and docker defaults do).
+FROM docker.io/library/golang:1.24-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+ARG VERSION=container
+RUN CGO_ENABLED=0 go build -trimpath -buildvcs=false \
+      -ldflags "-s -w -X github.com/rom/radium/internal/server.Version=${VERSION}" \
+      -o /out/radium ./cmd/radium \
+ && mkdir -p /out/data
+
+FROM scratch
+COPY --from=build /out/radium /radium
+COPY --from=build --chown=65532:65532 /out/data /data
+USER 65532:65532
+EXPOSE 8088 8443
+VOLUME ["/data"]
+ENV RADIUM_DATA_DIR=/data RADIUM_LOG_FORMAT=json
+HEALTHCHECK NONE
+ENTRYPOINT ["/radium"]

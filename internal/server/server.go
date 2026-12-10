@@ -309,7 +309,7 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", s.csp)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), fullscreen=(self), gamepad=*, autoplay=*")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), fullscreen=(self), gamepad=*, autoplay=*")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
 		h.Set("X-Permitted-Cross-Domain-Policies", "none")
 		switch strings.TrimSpace(s.cfg.FrameAncestors) {

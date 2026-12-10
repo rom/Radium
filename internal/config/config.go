@@ -349,17 +349,22 @@ func (c *Config) loadKV(r io.Reader) error {
 			return fmt.Errorf("line %d: expected key = value", n)
 		}
 		v = strings.TrimSpace(v)
-		if len(v) >= 2 && (v[0] == '"' && v[len(v)-1] == '"' || v[0] == '\'' && v[len(v)-1] == '\'') {
-			if v[0] == '"' {
-				if u, err := strconv.Unquote(v); err == nil {
-					v = u
-				} else {
-					v = v[1 : len(v)-1]
-				}
-			} else {
-				v = v[1 : len(v)-1]
+		// A double-quoted value ends at its closing quote (Go escapes allowed);
+		// anything after it must be a comment. Single quotes are kept, since
+		// CSP sources such as 'self' need them.
+		if strings.HasPrefix(v, `"`) {
+			q, err := strconv.QuotedPrefix(v)
+			if err != nil {
+				return fmt.Errorf("line %d: unterminated string", n)
 			}
+			rest := strings.TrimSpace(v[len(q):])
+			if rest != "" && rest[0] != '#' && rest[0] != ';' {
+				return fmt.Errorf("line %d: unexpected text after string", n)
+			}
+			v, _ = strconv.Unquote(q)
 		} else if i := strings.Index(v, " #"); i >= 0 {
+			v = strings.TrimSpace(v[:i])
+		} else if i := strings.Index(v, "\t#"); i >= 0 {
 			v = strings.TrimSpace(v[:i])
 		}
 		if err := c.Set(k, v); err != nil {
