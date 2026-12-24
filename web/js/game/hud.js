@@ -2,6 +2,7 @@
 
 import { rgba, shade } from '../engine/color.js';
 import { roundRect } from './hull.js';
+import { t } from '../i18n.js';
 import { clamp, TAU } from '../config.js';
 
 const FONT = '"Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif';
@@ -79,25 +80,25 @@ export function drawHUD(ctx, game, view, extra) {
 
   // score
   panel(ctx, pad, pad, 210, 58, hud);
-  text(ctx, 'SCORE', pad + 14, pad + 18, 11, rgba(hud, 0.7), 700, 'left', 2);
+  text(ctx, t('SCORE'), pad + 14, pad + 18, 11, rgba(hud, 0.7), 700, 'left', 2);
   text(ctx, String(game.score).padStart(8, '0'), pad + 14, pad + 46, 28, '#ffffff', 800, 'left', 1);
   const hi = Math.max(game.hiScore, game.score);
-  text(ctx, 'HI ' + String(hi).padStart(8, '0'), pad + 196, pad + 18, 11, rgba(hud, 0.7), 700, 'right', 1);
+  text(ctx, t('HI') + ' ' + String(hi).padStart(8, '0'), pad + 196, pad + 18, 11, rgba(hud, 0.7), 700, 'right', 1);
 
-  // lives & difficulty
-  const lw = 160;
-  panel(ctx, W - pad - lw, pad, lw, 58, hud);
-  text(ctx, game.diff.label.toUpperCase(), W - pad - 14, pad + 18, 11, rgba(hud, 0.7), 700, 'right', 2);
+  // lives & difficulty, below the language flags when they show
+  const lw = 160, ly = pad + (view.flags || 0);
+  panel(ctx, W - pad - lw, ly, lw, 58, hud);
+  text(ctx, t(game.diff.label).toUpperCase(), W - pad - 14, ly + 18, 11, rgba(hud, 0.7), 700, 'right', 2);
   const n = Math.min(game.lives, 7);
-  for (let i = 0; i < n; i++) miniShip(ctx, W - pad - 24 - i * 19, pad + 38, 1.15, i === 0 && game.phase === 'dead' ? rgba(hud, 0.3) : s.colors.shipAccent);
-  if (game.lives > 7) text(ctx, '+' + (game.lives - 7), W - pad - lw + 12, pad + 44, 13, '#ffffff', 800);
+  for (let i = 0; i < n; i++) miniShip(ctx, W - pad - 24 - i * 19, ly + 38, 1.15, i === 0 && game.phase === 'dead' ? rgba(hud, 0.3) : s.colors.shipAccent);
+  if (game.lives > 7) text(ctx, '+' + (game.lives - 7), W - pad - lw + 12, ly + 44, 13, '#ffffff', 800);
 
   // level / cores / timer
   const cw = Math.min(420, W - 2 * (210 + pad + 24));
   if (cw > 200) {
     const cx = W / 2, x = cx - cw / 2;
     panel(ctx, x, pad, cw, 58, hud);
-    text(ctx, `${String(game.def.number).padStart(2, '0')} · ${game.def.name}`, x + 14, pad + 20, 13, '#ffffff', 800, 'left', 2);
+    text(ctx, `${String(game.def.number).padStart(2, '0')} · ${t(game.def.name)}`, x + 14, pad + 20, 13, '#ffffff', 800, 'left', 2);
     // cores
     const cn = game.coresTotal;
     for (let i = 0; i < cn; i++) {
@@ -113,7 +114,7 @@ export function drawHUD(ctx, game, view, extra) {
     const by = pad + 34, bw = cw - 28;
     if (game.landNow) {
       const on = Math.floor(game.time * 3) % 2 === 0;
-      text(ctx, on ? '▶  LAND NOW  ◀' : 'LAND NOW', x + cw / 2, by + 15, 17, on ? pal.glow : '#ffffff', 900, 'center', 4);
+      text(ctx, on ? `▶  ${t('LAND NOW')}  ◀` : t('LAND NOW'), x + cw / 2, by + 15, 17, on ? pal.glow : '#ffffff', 900, 'center', 4);
     } else {
       const f = game.timeFrac();
       roundRect(ctx, x + 14, by, bw, 8, 4);
@@ -121,7 +122,7 @@ export function drawHUD(ctx, game, view, extra) {
       roundRect(ctx, x + 14, by, Math.max(8, bw * f), 8, 4);
       ctx.fillStyle = f < 0.15 ? '#ff4d6a' : hud; ctx.fill();
       text(ctx, `${Math.ceil(game.timeLeft)}s`, x + 14, by + 22, 10, rgba(hud, 0.75), 700, 'left', 1);
-      text(ctx, 'DESTROY THE CORES · THEN LAND', x + cw - 14, by + 22, 10, rgba(hud, 0.6), 700, 'right', 1);
+      text(ctx, t('DESTROY THE CORES · THEN LAND'), x + cw - 14, by + 22, 10, rgba(hud, 0.6), 700, 'right', 1);
     }
   }
 
@@ -178,8 +179,8 @@ export function drawHUD(ctx, game, view, extra) {
     const lineW = Math.min(W * 0.6, 520) * clamp(f * 4, 0, 1);
     ctx.fillStyle = rgba(pal.glow, 0.6);
     ctx.fillRect(W / 2 - lineW / 2, y + 14, lineW, 1.5);
-    glowText(ctx, b.title, W / 2, y, 44, pal.glow, 'center', 8);
-    text(ctx, b.sub.toUpperCase(), W / 2, y + 42, 16, '#ffffff', 700, 'center', 4);
+    glowText(ctx, b.title(), W / 2, y, 44, pal.glow, 'center', 8);
+    text(ctx, b.sub().toUpperCase(), W / 2, y + 42, 16, '#ffffff', 700, 'center', 4);
     ctx.globalAlpha = 1;
   }
   // message
@@ -188,13 +189,13 @@ export function drawHUD(ctx, game, view, extra) {
     const f = m.t / m.dur;
     const a = f < 0.1 ? f / 0.1 : f > 0.75 ? (1 - f) / 0.25 : 1;
     ctx.globalAlpha = clamp(a, 0, 1);
-    glowText(ctx, m.text, W / 2, H * 0.3 - (1 - Math.min(1, f * 6)) * 14, 28, m.color, 'center', 4);
+    glowText(ctx, m.text(), W / 2, H * 0.3 - (1 - Math.min(1, f * 6)) * 14, 28, m.color, 'center', 4);
     ctx.globalAlpha = 1;
   }
 
   if (game.phase === 'bonus') drawBonus(ctx, game, W, H);
   if (game.phase === 'dead' && game.lives <= 0 && game.phaseT > 0.8) {
-    glowText(ctx, 'GAME OVER', W / 2, H * 0.45, 56, '#ff4d6a', 'center', 10);
+    glowText(ctx, t('GAME OVER'), W / 2, H * 0.45, 56, '#ff4d6a', 'center', 10);
   }
 
   // white flash
@@ -212,8 +213,8 @@ function drawBonus(ctx, game, W, H) {
   const tw = n * cell + (n - 1) * gap;
   const x0 = (W - tw) / 2, y0 = H * 0.42;
   panel(ctx, x0 - 28, y0 - 84, tw + 56, cell + 150, pal.glow, 16);
-  glowText(ctx, 'REACTOR OVERLOAD', W / 2, y0 - 44, 30, pal.glow, 'center', 6);
-  text(ctx, B.stopped ? ' ' : 'PRESS FIRE TO SHUT A ROD', W / 2, y0 - 18, 12, rgba('#ffffff', 0.75), 700, 'center', 3);
+  glowText(ctx, t('REACTOR OVERLOAD'), W / 2, y0 - 44, 30, pal.glow, 'center', 6);
+  text(ctx, B.stopped ? ' ' : t('PRESS FIRE TO SHUT A ROD'), W / 2, y0 - 18, 12, rgba('#ffffff', 0.75), 700, 'center', 3);
   for (let i = 0; i < n; i++) {
     const x = x0 + i * (cell + gap);
     const on = B.stopped ? i === B.cell : i === Math.floor(B.pos);
@@ -244,7 +245,7 @@ function drawBonus(ctx, game, W, H) {
     }
   }
   if (B.stopped) {
-    const msg = B.award > 0 ? `BONUS ${B.award}` : 'ROD WAS DEAD';
+    const msg = B.award > 0 ? t('BONUS {n}', { n: B.award }) : t('ROD WAS DEAD');
     glowText(ctx, msg, W / 2, y0 + cell + 46, 26, B.award > 0 ? '#ffe14d' : '#ff6a85', 'center', 4);
   }
   // spinning reactor icon

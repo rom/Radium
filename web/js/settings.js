@@ -1,16 +1,18 @@
 // Player settings, kept in localStorage.
 
+import { N_, t } from './i18n.js';
+
 const KEY = 'radium.settings.v1';
 
 export const ACTIONS = [
-  { id: 'left', label: 'Fly left / brake' },
-  { id: 'right', label: 'Fly right / brake' },
-  { id: 'up', label: 'Climb (up)' },
-  { id: 'down', label: 'Dive (down)' },
-  { id: 'fire', label: 'Fire' },
-  { id: 'bank', label: 'Bank (roll on edge)' },
-  { id: 'pause', label: 'Pause / menu' },
-  { id: 'mute', label: 'Mute' },
+  { id: 'left', label: N_('Fly left / brake') },
+  { id: 'right', label: N_('Fly right / brake') },
+  { id: 'up', label: N_('Climb (up)') },
+  { id: 'down', label: N_('Dive (down)') },
+  { id: 'fire', label: N_('Fire') },
+  { id: 'bank', label: N_('Bank (roll on edge)') },
+  { id: 'pause', label: N_('Pause / menu') },
+  { id: 'mute', label: N_('Mute') },
 ];
 
 export const DEFAULT_KEYS = {
@@ -25,12 +27,12 @@ export const DEFAULT_KEYS = {
 };
 
 export const COLOR_PRESETS = {
-  radium: { label: 'Radium', ship: '#e8eef8', shipAccent: '#39ffb0', laser: '#7dffcf', hud: '#7dffcf', ui: '#39ffb0' },
-  cobalt: { label: 'Cobalt', ship: '#dfe7ff', shipAccent: '#3f8cff', laser: '#8fc3ff', hud: '#9cc8ff', ui: '#4d9bff' },
-  solar: { label: 'Solar', ship: '#fff4e0', shipAccent: '#ffb02e', laser: '#ffd36b', hud: '#ffd36b', ui: '#ffb02e' },
-  magenta: { label: 'Magenta', ship: '#f6e8ff', shipAccent: '#ff3fd2', laser: '#ff9cf0', hud: '#ff9cf0', ui: '#ff4fd8' },
-  ice: { label: 'Ice', ship: '#ffffff', shipAccent: '#7ef3ff', laser: '#c8fbff', hud: '#c8fbff', ui: '#7ef3ff' },
-  contrast: { label: 'High contrast', ship: '#ffffff', shipAccent: '#ffe600', laser: '#ffffff', hud: '#ffffff', ui: '#ffe600' },
+  radium: { label: N_('Radium'), ship: '#e8eef8', shipAccent: '#39ffb0', laser: '#7dffcf', hud: '#7dffcf', ui: '#39ffb0' },
+  cobalt: { label: N_('Cobalt'), ship: '#dfe7ff', shipAccent: '#3f8cff', laser: '#8fc3ff', hud: '#9cc8ff', ui: '#4d9bff' },
+  solar: { label: N_('Solar'), ship: '#fff4e0', shipAccent: '#ffb02e', laser: '#ffd36b', hud: '#ffd36b', ui: '#ffb02e' },
+  magenta: { label: N_('Magenta'), ship: '#f6e8ff', shipAccent: '#ff3fd2', laser: '#ff9cf0', hud: '#ff9cf0', ui: '#ff4fd8' },
+  ice: { label: N_('Ice'), ship: '#ffffff', shipAccent: '#7ef3ff', laser: '#c8fbff', hud: '#c8fbff', ui: '#7ef3ff' },
+  contrast: { label: N_('High contrast'), ship: '#ffffff', shipAccent: '#ffe600', laser: '#ffffff', hud: '#ffffff', ui: '#ffe600' },
 };
 
 export const DEFAULTS = {
@@ -52,6 +54,7 @@ export const DEFAULTS = {
   gamepadDeadzone: 0.3,
   difficulty: '',         // '' = server default
   name: '',
+  lang: '',               // en | sv | '' = as the browser
   unlocked: 1,            // highest level unlocked per difficulty (see unlockedFor)
   unlockedBy: {},
   colorblind: false,
@@ -76,16 +79,16 @@ export function saveSettings(s) {
 }
 
 export function resetSettings(s) {
-  const keep = { name: s.name, unlockedBy: s.unlockedBy, difficulty: s.difficulty };
+  const keep = { name: s.name, unlockedBy: s.unlockedBy, difficulty: s.difficulty, lang: s.lang };
   return { ...clone(DEFAULTS), ...keep };
 }
 
 export function keyLabel(code) {
   if (!code) return '—';
   const map = {
-    ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Space', Escape: 'Esc',
-    ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift', ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl',
-    AltLeft: 'L-Alt', AltRight: 'R-Alt', Enter: 'Enter', Tab: 'Tab', Backspace: '⌫',
+    ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: t('Space'), Escape: 'Esc',
+    ShiftLeft: t('L-Shift'), ShiftRight: t('R-Shift'), ControlLeft: t('L-Ctrl'), ControlRight: t('R-Ctrl'),
+    AltLeft: t('L-Alt'), AltRight: t('R-Alt'), Enter: 'Enter', Tab: 'Tab', Backspace: '⌫',
   };
   if (map[code]) return map[code];
   if (code.startsWith('Key')) return code.slice(3);

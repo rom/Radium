@@ -10,6 +10,8 @@
 //   * support ?exit=<url> / the server's exit_url for kiosk style launchers
 //     that open the game in the same window.
 
+import { t } from './i18n.js';
+
 export const framed = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 
 function launcherOrigin() {
@@ -40,7 +42,7 @@ export const arcade = {
 
   canExit() { return this.framed || !!this.exitURL; },
 
-  exitLabel() { return this.framed ? 'Exit to arcade' : 'Exit'; },
+  exitLabel() { return this.framed ? t('Exit to arcade') : t('Exit'); },
 
   exit() {
     if (this.framed) {

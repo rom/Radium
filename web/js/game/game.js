@@ -3,6 +3,7 @@
 // the latest state.
 
 import { T, ROWS, HULL_Y0, HULL_Y1, VIEW_H, CHUNK_COLS, PLAYER_Y_MIN, PLAYER_Y_MAX, clamp, lerp, TAU } from '../config.js';
+import { t } from '../i18n.js';
 import { levelDef } from './levels.js';
 import { Hull, CY0, CY1 } from './hull.js';
 import { Background } from './background.js';
@@ -102,7 +103,11 @@ export class Game {
     this.phaseT = 0;
     this.waveT = 3.5;
     this.waveId = 0;
-    this.banner = { title: `DREADNOUGHT ${String(def.number).padStart(2, '0')}`, sub: `${def.name} · ${def.cls}${def.loop ? ` · TOUR ${def.loop + 1}` : ''}`, t: 0, dur: 3.2 };
+    this.banner = {
+      title: () => t('DREADNOUGHT {n}', { n: String(def.number).padStart(2, '0') }),
+      sub: () => `${t(def.name)} · ${t(def.cls)}${def.loop ? ' · ' + t('TOUR {n}', { n: def.loop + 1 }) : ''}`,
+      t: 0, dur: 3.2,
+    };
     this.message = null;
     this.flash = 0;
     this.shake = 0;
@@ -134,12 +139,13 @@ export class Game {
     while (this.score >= this.nextLife) {
       this.nextLife += 30000 * this.diff.scoreMult;
       this.lives++;
-      this.say('EXTRA SHIP', '#ffe14d');
+      this.say(() => t('EXTRA SHIP'), '#ffe14d');
       this.audio.play('life');
     }
     return pts;
   }
 
+  // text is a function, so that it follows a language change
   say(text, color = '#ffffff', dur = 1.6) { this.message = { text, color, t: 0, dur }; }
 
   pan(x) { return clamp((x - (this.cam.x + this.viewW / 2)) / (this.viewW / 2), -1, 1); }
@@ -238,7 +244,8 @@ export class Game {
   triggerLand() {
     this.landNow = true;
     this.timeLeft = Math.max(0, this.timeLeft);
-    this.say(this.coresLeft === 0 ? 'ALL CORES DOWN — LAND NOW!' : 'LAND NOW!', this.def.palette.glow, 3);
+    const all = this.coresLeft === 0;
+    this.say(() => (all ? t('ALL CORES DOWN — LAND NOW!') : t('LAND NOW!')), this.def.palette.glow, 3);
     this.audio.play('alarm');
     this.audio.setIntensity(1);
   }
@@ -511,7 +518,7 @@ export class Game {
         if (w.killed === w.count && !this.demo) {
           const pts = this.addScore(500 + 100 * w.count, undefined, undefined, false);
           this.stats.wavesCleared++;
-          this.say(`WAVE BONUS ${pts}`, '#ffe14d', 1.4);
+          this.say(() => t('WAVE BONUS {n}', { n: pts }), '#ffe14d', 1.4);
           this.audio.play('waveBonus');
         }
       }
@@ -631,8 +638,9 @@ export class Game {
       this.shakeIt(0.7);
       if (this.settings.flashes) this.flash = Math.max(this.flash, 0.25);
       const pts = this.addScore(g.pts, g.x, g.y);
-      this.particles.text(g.x, g.y - 40, 'CORE DESTROYED', this.def.palette.glow, 18);
-      if (!this.landNow && this.coresLeft > 0) this.say(`${this.coresLeft} CORE${this.coresLeft > 1 ? 'S' : ''} LEFT`, this.def.palette.glow, 1.4);
+      this.particles.text(g.x, g.y - 40, t('CORE DESTROYED'), this.def.palette.glow, 18);
+      const n = this.coresLeft;
+      if (!this.landNow && n > 0) this.say(() => (n > 1 ? t('{n} CORES LEFT', { n }) : t('1 CORE LEFT')), this.def.palette.glow, 1.4);
       void pts;
     } else {
       this.explode(g.x, g.y, g.type === 'gen' ? this.def.palette.glow : '#ffb347', 1.2, 'boom');
@@ -649,7 +657,7 @@ export class Game {
     this.land = { x0: p.x, y0: p.y, v0: Math.max(250, Math.abs(p.vx)), stopX: rw.x1 - 70, cy: (rw.y0 + rw.y1) / 2 };
     this.audio.play('land');
     this.audio.setIntensity(0.3);
-    this.say('TOUCHDOWN', '#ffffff', 1.6);
+    this.say(() => t('TOUCHDOWN'), '#ffffff', 1.6);
     // the sky clears
     for (const e of this.fighters) if (e.active) this.explode(e.x, e.y, '#ff4d6a', 0.7, null);
     this.fighters.length = 0;

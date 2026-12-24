@@ -11,6 +11,8 @@ import { drawHUD } from './game/hud.js';
 import { api, qualifies } from './api.js';
 import { arcade } from './arcade.js';
 import { valid as validColor } from './engine/color.js';
+import { t, N_, locale, pickLang, setLang, onLang, liveText } from './i18n.js';
+import { mountFlags, showFlags } from './flags.js';
 
 const QUALITY = {
   low: { dpr: 1, chunk: 1.25, pixels: 1920 * 1080 },
@@ -18,6 +20,7 @@ const QUALITY = {
   high: { dpr: 2, chunk: 3, pixels: 3840 * 2160 },
   ultra: { dpr: 3, chunk: 4, pixels: 3840 * 2160 * 1.6 },
 };
+const QUALITY_LABELS = { low: N_('Low'), medium: N_('Medium'), high: N_('High'), ultra: N_('Ultra (4K)') };
 const QUALITY_ORDER = ['auto', 'low', 'medium', 'high', 'ultra'];
 const PARTICLE_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5];
 
@@ -49,6 +52,12 @@ export class App {
   }
 
   async start() {
+    setLang(pickLang(this.settings.lang)); // before the page is filled in
+    mountFlags((code) => {
+      this.settings.lang = code;
+      saveSettings(this.settings);
+    });
+    onLang(() => this.langChanged());
     this.applyColors();
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -67,13 +76,25 @@ export class App {
     if (this.server.exitURL) arcade.setServerExitURL(this.server.exitURL);
     if (this.server.title) document.title = this.server.title;
     if (!this.settings.difficulty) this.settings.difficulty = this.server.defaultDifficulty || 'normal';
-    $$('[data-act="exit"]').forEach((b) => { b.hidden = !arcade.canExit(); b.textContent = arcade.exitLabel(); });
+    $$('[data-act="exit"]').forEach((b) => { b.hidden = !arcade.canExit(); liveText(b, () => arcade.exitLabel()); });
     if (arcade.framed || !document.fullscreenEnabled) $$('[data-hide-framed]').forEach((b) => { b.hidden = true; });
     this.refreshTitle();
     this.startDemo();
     this.show('title');
     this.loadScores();
-    requestAnimationFrame((t) => this.loop(t));
+    requestAnimationFrame((now) => this.loop(now));
+  }
+
+  // Text the app fills in itself; the rest follows by itself (i18n.js).
+  langChanged() {
+    for (const g of [this.game, this.demo]) if (g) g.hull.dropChunks();
+    this.refreshSels();
+    this.showStatus();
+    const scr = this.current();
+    if (scr === 'scores') this.renderScores();
+    if (scr === 'settings') this.renderSettings();
+    if (scr === 'help') this.renderHelp();
+    if (scr === 'clear') this.renderClear();
   }
 
   // ------------------------------------------------------------------ view
@@ -100,7 +121,7 @@ export class App {
     const H = h / scale;
     const offY = ((H - VIEW_H) / 2) * scale;
     const chunkScale = Math.round(Math.min(scale, q.chunk) * 4) / 4 || 1;
-    this.view = { ...this.view, scale, W, H, offY, chunkScale };
+    this.view = { ...this.view, scale, W, H, offY, chunkScale, cssUnit: W / cw };
     $('#rotate').hidden = !(ch > cw * 1.1 && ('ontouchstart' in window));
     this.updateTouch();
   }
@@ -138,6 +159,7 @@ export class App {
     this.input.endFrame();
     if (g) {
       g.render(this.ctx, this.view);
+      this.view.flags = this.state === 'playing' ? 0 : 42 * this.view.cssUnit;
       drawHUD(this.ctx, g, this.view, this.settings.showFps ? { fps: this.fps } : null);
     }
   }
@@ -220,7 +242,7 @@ export class App {
 
   toggleMute() {
     const m = this.audio.toggleMute();
-    this.toast(m ? 'Sound off' : 'Sound on');
+    this.toast(() => (m ? t('Sound off') : t('Sound on')));
   }
 
   levelClear(sum) {
@@ -230,16 +252,24 @@ export class App {
     s.unlockedBy = s.unlockedBy || {};
     s.unlockedBy[d] = Math.max(s.unlockedBy[d] || 1, Math.min(LEVELS.length, next));
     saveSettings(s);
+    this.clearSum = sum;
+    this.renderClear();
+    this.show('clear');
+    this.updateTouch();
+  }
+
+  renderClear() {
+    const sum = this.clearSum;
     const el = $('#screen-clear');
-    $('.clear-name', el).textContent = `${sum.name}`;
+    $('.clear-name', el).textContent = t(sum.name);
     const rows = [
-      ['Cores destroyed', sum.cores], ['Deck targets', sum.targets], ['Fighters', sum.kills],
-      ['Waves wiped out', sum.waves], ['Accuracy', sum.accuracy + '%'],
-      ['Landing', '+' + sum.landing, 'bonus'], ['Reactor overload', '+' + sum.bonusGame, 'bonus'],
+      [t('Cores destroyed'), sum.cores], [t('Deck targets'), sum.targets], [t('Fighters'), sum.kills],
+      [t('Waves wiped out'), sum.waves], [t('Accuracy'), sum.accuracy + '%'],
+      [t('Landing'), '+' + sum.landing, 'bonus'], [t('Reactor overload'), '+' + sum.bonusGame, 'bonus'],
     ];
-    if (sum.coreBonus) rows.push(['All cores', '+' + sum.coreBonus, 'bonus']);
-    if (sum.timeBonus) rows.push(['Time left', '+' + sum.timeBonus, 'bonus']);
-    if (sum.perfect) rows.push(['No ships lost', '+' + sum.perfect, 'bonus']);
+    if (sum.coreBonus) rows.push([t('All cores'), '+' + sum.coreBonus, 'bonus']);
+    if (sum.timeBonus) rows.push([t('Time left'), '+' + sum.timeBonus, 'bonus']);
+    if (sum.perfect) rows.push([t('No ships lost'), '+' + sum.perfect, 'bonus']);
     $('.stats', el).innerHTML = '';
     for (const [k, v, cls] of rows) {
       const dt = document.createElement('dt'); dt.textContent = k;
@@ -248,9 +278,7 @@ export class App {
     }
     $('.clear-total', el).textContent = String(sum.total).padStart(8, '0');
     const nextDef = levelDef(this.game.levelIndex + 1);
-    $('[data-act="continue"]', el).textContent = `Next: ${nextDef.name}`;
-    this.show('clear');
-    this.updateTouch();
+    $('[data-act="continue"]', el).textContent = t('Next: {name}', { name: t(nextDef.name) });
   }
 
   continueGame() {
@@ -273,7 +301,7 @@ export class App {
     $('.entry', el).hidden = !rank;
     $('.after', el).hidden = !!rank;
     if (rank) {
-      $('.rank', el).textContent = `New top 10 entry — rank ${rank} on ${difficulty(result.difficulty).label}`;
+      liveText($('.rank', el), () => t('New top 10 entry — rank {rank} on {difficulty}', { rank, difficulty: t(difficulty(result.difficulty).label) }));
       const inp = $('.name', el);
       inp.maxLength = this.server.maxNameLength || 12;
       inp.value = this.settings.name || '';
@@ -284,7 +312,7 @@ export class App {
         else { inp.focus(); inp.select(); }
       }, 60);
     } else {
-      $('.over-note', el).textContent = result.score > 0 ? 'Not quite enough for the top 10 this time.' : '';
+      liveText($('.over-note', el), result.score > 0 ? () => t('Not quite enough for the top 10 this time.') : null);
       this.show('over');
       this.submitScore('');
     }
@@ -301,13 +329,13 @@ export class App {
       $('.entry', el).hidden = true;
       $('.after', el).hidden = false;
       if (res && res.stored) {
-        $('.over-note', el).textContent = `Saved: rank ${res.rank}${res.local ? ' (offline, this device only)' : ''}.`;
+        liveText($('.over-note', el), () => (res.local ? t('Saved: rank {rank} (offline, this device only).', { rank: res.rank }) : t('Saved: rank {rank}.', { rank: res.rank })));
         this.myEntry = { name, score: r.score, difficulty: r.difficulty };
         await this.loadScores();
         this.scoreTab = r.difficulty;
         this.show('scores', true);
       } else {
-        $('.over-note', el).textContent = res && res.error ? `The server did not accept the score: ${res.error}.` : 'The score could not be saved.';
+        liveText($('.over-note', el), () => (res && res.error ? t('The server did not accept the score: {error}.', { error: t(res.error) }) : t('The score could not be saved.')));
         this.focusFirst();
       }
     }
@@ -336,9 +364,12 @@ export class App {
 
   async loadScores() {
     this.tables = await api.scores();
-    const st = $('#screen-title .status');
-    if (st) st.textContent = `${api.online ? 'Online' : 'Offline'} · v${this.server.version || 'local'}`;
+    this.showStatus();
     return this.tables;
+  }
+
+  showStatus() {
+    $('#screen-title .status').textContent = `${api.online ? t('Online') : t('Offline')} · v${this.server.version || t('local')}`;
   }
 
   // ------------------------------------------------------------------ input
@@ -565,13 +596,13 @@ export class App {
       const b = $('.sel-blurb', el);
       if (b) b.textContent = blurb || '';
     });
-    set('difficulty', d.label, d.blurb + `  · ${d.lives} ${d.lives === 1 ? 'ship' : 'ships'} · score ×${d.scoreMult}`);
+    set('difficulty', t(d.label), `${t(d.blurb)}  · ${d.lives === 1 ? t('1 ship') : t('{n} ships', { n: d.lives })} · ${t('score ×{n}', { n: d.scoreMult.toLocaleString(locale()) })}`);
     const lv = levelDef(this.levelChoice);
     const max = this.maxLevel();
-    set('level', `${String(lv.number).padStart(2, '0')} ${lv.name}${max < LEVELS.length ? ` (${max}/${LEVELS.length})` : ''}`);
-    set('quality', { auto: `Auto (${this.autoQuality})`, low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra (4K)' }[s.quality]);
+    set('level', `${String(lv.number).padStart(2, '0')} ${t(lv.name)}${max < LEVELS.length ? ` (${max}/${LEVELS.length})` : ''}`);
+    set('quality', s.quality === 'auto' ? t('Auto ({quality})', { quality: t(QUALITY_LABELS[this.autoQuality]).toLowerCase() }) : t(QUALITY_LABELS[s.quality]));
     set('particles', Math.round(s.particles * 100) + '%');
-    set('touch', { auto: 'Automatic', on: 'Always', off: 'Never' }[s.touch]);
+    set('touch', { auto: t('Automatic'), on: t('Always'), off: t('Never') }[s.touch]);
     set('touchSize', Math.round(s.touchSize * 100) + '%');
     set('gamepadDeadzone', Math.round(s.gamepadDeadzone * 100) + '%');
   }
@@ -605,9 +636,9 @@ export class App {
     const el = $('#screen-settings');
     const s = this.settings;
     const tab = this.settingsTab || 'controls';
-    $$('.tab', el).forEach((t) => {
-      t.classList.toggle('active', t.dataset.tab === tab);
-      t.onclick = () => { this.settingsTab = t.dataset.tab; this.renderSettings(); };
+    $$('.tab', el).forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === tab);
+      b.onclick = () => { this.settingsTab = b.dataset.tab; this.renderSettings(); };
     });
     $$('.tab-body', el).forEach((b) => { b.hidden = b.dataset.body !== tab; });
     // key bindings
@@ -616,7 +647,7 @@ export class App {
     for (const a of ACTIONS) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.textContent = a.label;
+      td.textContent = t(a.label);
       tr.append(td);
       for (let slot = 0; slot < 2; slot++) {
         const c = document.createElement('td');
@@ -640,7 +671,7 @@ export class App {
       const i = document.createElement('i');
       i.style.background = p.shipAccent;
       i.style.color = p.shipAccent;
-      b.append(i, document.createTextNode(p.label));
+      b.append(i, document.createTextNode(t(p.label)));
       b.addEventListener('click', () => {
         s.colors = { ...p, preset: id };
         this.settingsChanged(true);
@@ -677,7 +708,7 @@ export class App {
 
   captureKey(action, slot, btn) {
     btn.classList.add('listening');
-    btn.textContent = 'Press a key…';
+    btn.textContent = t('Press a key…');
     this.input.capture = (code) => {
       btn.classList.remove('listening');
       const s = this.settings;
@@ -702,7 +733,7 @@ export class App {
       const li = document.createElement('li');
       const keys = this.settings.keys[a.id].filter(Boolean).map(keyLabel).join(' / ') || '—';
       const sp = document.createElement('span');
-      sp.textContent = a.label;
+      sp.textContent = t(a.label);
       const b = document.createElement('b');
       b.textContent = keys;
       li.append(sp, b);
@@ -719,8 +750,8 @@ export class App {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'tab' + (d.id === cur ? ' active' : '');
-      b.textContent = d.label;
-      b.addEventListener('click', () => { this.scoreTab = d.id; this.renderScores(); this.focusEl($$('.tab', el).find((x) => x.textContent === d.label)); });
+      b.textContent = t(d.label);
+      b.addEventListener('click', () => { this.scoreTab = d.id; this.renderScores(); this.focusEl($$('.tab', el).find((x) => x.textContent === t(d.label))); });
       tabs.append(b);
     }
     const body = $('tbody', el);
@@ -731,7 +762,7 @@ export class App {
       tr.className = 'empty';
       const td = document.createElement('td');
       td.colSpan = 5;
-      td.textContent = 'No scores yet. Be the first.';
+      td.textContent = t('No scores yet. Be the first.');
       tr.append(td);
       body.append(tr);
     }
@@ -740,17 +771,17 @@ export class App {
       if (this.myEntry && e.name === this.myEntry.name && e.score === this.myEntry.score && cur === this.myEntry.difficulty) tr.className = 'me';
       const cells = [
         [String(i + 1), 'rank'], [e.name, ''], [String(e.score).replace(/\B(?=(\d{3})+(?!\d))/g, ' '), 'num'],
-        [String(e.level).padStart(2, '0'), 'num'], [e.date ? new Date(e.date).toLocaleDateString() : '', 'date'],
+        [String(e.level).padStart(2, '0'), 'num'], [e.date ? new Date(e.date).toLocaleDateString(locale()) : '', 'date'],
       ];
-      for (const [t, c] of cells) {
+      for (const [v, c] of cells) {
         const td = document.createElement('td');
-        td.textContent = t;
+        td.textContent = v;
         if (c) td.className = c;
         tr.append(td);
       }
       body.append(tr);
     });
-    $('.scores-note', el).textContent = api.online ? '' : 'Offline: showing scores saved on this device.';
+    $('.scores-note', el).textContent = api.online ? '' : t('Offline: showing scores saved on this device.');
   }
 
   buildKeyboard() {
@@ -766,10 +797,10 @@ export class App {
       kb.append(b);
     }
     const sp = document.createElement('button');
-    sp.type = 'button'; sp.className = 'wide'; sp.textContent = 'Space';
+    sp.type = 'button'; sp.className = 'wide'; liveText(sp, () => t('Space'));
     sp.addEventListener('click', () => { if (inp.value.length < inp.maxLength) inp.value += ' '; });
     const del = document.createElement('button');
-    del.type = 'button'; del.className = 'wide'; del.textContent = '⌫ Delete';
+    del.type = 'button'; del.className = 'wide'; liveText(del, () => '⌫ ' + t('Delete'));
     del.addEventListener('click', () => { inp.value = inp.value.slice(0, -1); this.audio.play('back'); });
     const ok = document.createElement('button');
     ok.type = 'button'; ok.className = 'wide'; ok.textContent = 'OK';
@@ -781,6 +812,7 @@ export class App {
   // ------------------------------------------------------------------ touch
 
   updateTouch() {
+    showFlags(this.state !== 'playing');
     const s = this.settings;
     const el = $('#touch');
     if (!el) return;

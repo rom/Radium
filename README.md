@@ -14,6 +14,8 @@ land on the runway and blow the whole ship apart.
   with its own top 10
 * keyboard (fully rebindable), gamepad and touch controls; colour presets and
   custom colours; quality settings
+* English and Swedish: follows the browser, or pick a flag in the top right
+  corner
 * responsive from phones to 4K TVs; all graphics and sound generated in the
   browser, no external assets
 * one static Go binary with the client embedded; configurable by flags,
