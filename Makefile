@@ -23,8 +23,9 @@ run: build ## build and run on PORT (default 8088)
 dev: build ## run serving web/ from disk (edit and reload, no rebuild)
 	./$(BIN) -port $(PORT) -data-dir data -static-dir web -log-level debug $(ARGS)
 
-test: ## run the Go tests
+test: ## run the Go tests and the translation check (needs Node.js)
 	go test ./...
+	@if command -v node >/dev/null; then node --test tools/i18n.test.mjs; else echo "node not found: skipping the translation check"; fi
 
 vet: ## go vet
 	go vet ./...

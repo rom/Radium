@@ -14,6 +14,7 @@
   <link rel="apple-touch-icon" href="/img/icon-512.svg">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/flags.css">
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
@@ -32,7 +33,7 @@
     <!-- title -->
     <section id="screen-title" class="screen" data-screen="title">
       <div class="title-wrap">
-        <h1 class="logo" aria-label="Radium"><span>R</span><span>A</span><span>D</span><span>I</span><span>U</span><span>M</span></h1>
+        <h1 class="logo" aria-label="Radium" translate="no"><span>R</span><span>A</span><span>D</span><span>I</span><span>U</span><span>M</span></h1>
         <p class="tagline">Skim the dreadnoughts · Burn their cores · Land · Watch them fall</p>
         <nav class="menu" aria-label="Main menu">
           <button class="btn primary" data-act="play" type="button">Launch</button>
@@ -52,7 +53,7 @@
           <button class="btn exit" data-act="exit" type="button" hidden>Exit</button>
         </nav>
       </div>
-      <footer class="foot"><span class="hint-start">Press <kbd>Enter</kbd> or <kbd>A</kbd> to launch</span><span class="status"></span></footer>
+      <footer class="foot"><span class="hint-start" data-i18n>Press <kbd>Enter</kbd> or <kbd>A</kbd> to launch</span><span class="status"></span></footer>
     </section>
 
     <!-- high scores -->
@@ -81,7 +82,7 @@
         </div>
         <div class="tab-body" data-body="controls">
           <table class="binds"><tbody></tbody></table>
-          <p class="note">Select a key slot and press the new key. <kbd>Del</kbd> clears a slot. Gamepads: stick/D-pad fly, <b>A</b>/<b>X</b>/<b>RT</b> fire, <b>B</b>/<b>Y</b>/<b>LT</b> bank, <b>Start</b> pause.</p>
+          <p class="note" data-i18n>Select a key slot and press the new key. <kbd>Del</kbd> clears a slot. Gamepads: stick/D-pad fly, <b>A</b>/<b>X</b>/<b>RT</b> fire, <b>B</b>/<b>Y</b>/<b>LT</b> bank, <b>Start</b> pause.</p>
         </div>
         <div class="tab-body" data-body="visuals" hidden>
           <div class="presets"></div>
@@ -128,14 +129,14 @@
         <div class="help-grid">
           <div>
             <h3>The run</h3>
-            <p>Each level is a dreadnought kilometres long. Fly low over its hull at full speed, shoot the <b class="glow">radium cores</b>, the turrets, mine ports and everything else on deck.</p>
-            <p>When every core is down, or the clock runs out, <b class="glow">LAND NOW</b> appears. Fly onto the runway near the stern in the direction of its arrows and the ship sets down by itself.</p>
-            <p>Shut down the reactor in the <b>Reactor Overload</b> bonus round, then get clear as the dreadnought blows apart.</p>
+            <p data-i18n>Each level is a dreadnought kilometres long. Fly low over its hull at full speed, shoot the <b class="glow">radium cores</b>, the turrets, mine ports and everything else on deck.</p>
+            <p data-i18n>When every core is down, or the clock runs out, <b class="glow">LAND NOW</b> appears. Fly onto the runway near the stern in the direction of its arrows and the ship sets down by itself.</p>
+            <p data-i18n>Shut down the reactor in the <b>Reactor Overload</b> bonus round, then get clear as the dreadnought blows apart.</p>
           </div>
           <div>
             <h3>Flying</h3>
-            <p><b>Thrust</b> by holding the direction you face. Hold the <b>opposite</b> direction to brake. At low speed the ship does a <b>flip-turn</b> and faces the other way.</p>
-            <p>Tall structures are deadly. Hold <b>Bank</b> to roll on your side and slip through gaps only one plate wide.</p>
+            <p data-i18n><b>Thrust</b> by holding the direction you face. Hold the <b>opposite</b> direction to brake. At low speed the ship does a <b>flip-turn</b> and faces the other way.</p>
+            <p data-i18n>Tall structures are deadly. Hold <b>Bank</b> to roll on your side and slip through gaps only one plate wide.</p>
             <p>Homing mines rise from the striped ports. Fighters come in waves; destroying a whole wave earns a bonus.</p>
           </div>
           <div>
@@ -198,6 +199,6 @@
   </div>
 
   <div id="rotate" class="rotate" hidden>Turn your device sideways for the full view</div>
-  <noscript><p class="noscript">Radium needs JavaScript.</p></noscript>
+  <noscript><p class="noscript">Radium needs JavaScript. · <span lang="sv">Radium kräver JavaScript.</span></p></noscript>
 </body>
 </html>

@@ -5,6 +5,7 @@
 
 import { T, ROWS, HULL_Y0, HULL_Y1, CHUNK_COLS, clamp } from '../config.js';
 import { RNG, hash2 } from '../engine/rng.js';
+import { t } from '../i18n.js';
 import { shade, mix, rgba } from '../engine/color.js';
 
 const BOW = 30;         // columns of tapered bow
@@ -686,7 +687,7 @@ export class Hull {
       ctx.font = `900 ${l.size}px system-ui, "Segoe UI", sans-serif`;
       ctx.fillStyle = rgba(shade(pal.deck, 0.5), 0.13);
       ctx.textBaseline = 'middle';
-      ctx.fillText(l.text, l.x, l.y);
+      ctx.fillText(t(l.text), l.x, l.y);
       ctx.restore();
     }
     // hazard stripes
